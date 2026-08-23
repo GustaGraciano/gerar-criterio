@@ -11,9 +11,11 @@ import {
     ListItemButton,
     ListItemText,
     Divider,
-    Paper
+    Paper,
+    Button
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
+import AddIcon from "@mui/icons-material/Add";
 
 import Formulario from "../components/Formulario";
 import { db } from "../db/db";
@@ -54,6 +56,17 @@ export default function Home() {
                     <Typography variant="h6" sx={{ color: "#523EAD", fontWeight: 700 }}>
                         Critério de aceite
                     </Typography>
+
+                    <Box sx={{ flexGrow: 1 }} />
+
+                    <Button
+                        variant="outlined"
+                        startIcon={<AddIcon />}
+                        onClick={() => setCriterioSelecionado(null)}
+                        sx={{ color: "#523EAD", borderColor: "#523EAD" }}
+                    >
+                        Novo
+                    </Button>
                 </Toolbar>
             </AppBar>
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keyframes } from "@emotion/react";
 import {
     TextField,
     Button,
@@ -8,9 +9,14 @@ import {
     IconButton,
     Tooltip,
     Snackbar,
-    Alert
+    Alert,
+    ToggleButton,
+    ToggleButtonGroup
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import BugReportIcon from "@mui/icons-material/BugReport";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import { gerarCriterio } from "../service/criterioService";
 import type { CriterioSelecionado } from "../types/criterioSelecionado";
 import { db } from "../db/db";
@@ -19,19 +25,29 @@ type Props = {
     criterioSelecionado: CriterioSelecionado | null;
 };
 
+const confeteCaindo = keyframes`
+    from { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+`;
+
+const dadosIniciais = () => ({
+    cha: "",
+    descricao: "",
+    tipo: "bug" as "bug" | "sugestao" | "migracao",
+    ambiente: "",
+    atualizacoes: "",
+    link: "",
+    pasta: "",
+    solucao: "",
+    testes: ""
+});
+
 export default function Formulario({ criterioSelecionado }: Props) {
-    const [dados, setDados] = useState({
-        cha: "",
-        descricao: "",
-        atualizacoes: "",
-        link: "",
-        pasta: "",
-        solucao: "",
-        testes: ""
-    });
+    const [dados, setDados] = useState(dadosIniciais);
 
     const [resultado, setResultado] = useState("");
     const [loading, setLoading] = useState(false);
+    const [confetes, setConfetes] = useState<number | null>(null);
 
     const [toast, setToast] = useState({
         open: false,
@@ -59,14 +75,19 @@ export default function Formulario({ criterioSelecionado }: Props) {
             setDados({
                 cha: criterioSelecionado.cha || "",
                 descricao: criterioSelecionado.descricao || "",
-                atualizacoes: "",
-                link: "",
-                pasta: "",
-                solucao: "",
-                testes: ""
+                tipo: criterioSelecionado.tipo || "bug",
+                ambiente: criterioSelecionado.ambiente || "",
+                atualizacoes: criterioSelecionado.atualizacoes || "",
+                link: criterioSelecionado.link || "",
+                pasta: criterioSelecionado.pasta || "",
+                solucao: criterioSelecionado.solucao || "",
+                testes: criterioSelecionado.testes || ""
             });
 
             setResultado(criterioSelecionado.criterio || "");
+        } else {
+            setDados(dadosIniciais());
+            setResultado("");
         }
     }, [criterioSelecionado]);
 
@@ -75,7 +96,6 @@ export default function Formulario({ criterioSelecionado }: Props) {
         !dados.descricao.trim() ||
         !dados.atualizacoes.trim() ||
         !dados.link.trim() ||
-        !dados.pasta.trim() ||
         !dados.solucao.trim();
 
     const handleSubmit = async () => {
@@ -94,6 +114,8 @@ export default function Formulario({ criterioSelecionado }: Props) {
             await db.criterios.add({
                 cha: dados.cha,
                 descricao: dados.descricao,
+                tipo: dados.tipo,
+                ambiente: dados.ambiente,
                 atualizacoes: dados.atualizacoes,
                 link: dados.link,
                 pasta: dados.pasta,
@@ -125,6 +147,8 @@ export default function Formulario({ criterioSelecionado }: Props) {
     const copiarResultado = async () => {
         try {
             await navigator.clipboard.writeText(resultado);
+            setConfetes(Date.now());
+            window.setTimeout(() => setConfetes(null), 1400);
 
             setToast({
                 open: true,
@@ -143,6 +167,25 @@ export default function Formulario({ criterioSelecionado }: Props) {
 
     return (
         <Box sx={{ padding: 3 }}>
+            {confetes !== null && (
+                <Box sx={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1500, overflow: "hidden" }}>
+                    {Array.from({ length: 36 }, (_, index) => (
+                        <Box
+                            key={`${confetes}-${index}`}
+                            sx={{
+                                position: "absolute",
+                                top: 0,
+                                left: `${(index * 37) % 100}%`,
+                                width: index % 2 === 0 ? 8 : 6,
+                                height: index % 2 === 0 ? 12 : 8,
+                                borderRadius: index % 3 === 0 ? "50%" : "1px",
+                                backgroundColor: ["#523EAD", "#D32F2F", "#1976D2", "#F9A825", "#8E24AA"][index % 5],
+                                animation: `${confeteCaindo} ${0.85 + (index % 5) * 0.12}s ease-in ${index % 6 * 0.06}s forwards`,
+                            }}
+                        />
+                    ))}
+                </Box>
+            )}
             <Grid container spacing={2}>
 
                 <Grid size={{ xs: 12, md: 3 }}>
@@ -162,6 +205,40 @@ export default function Formulario({ criterioSelecionado }: Props) {
                         multiline
                         value={dados.descricao}
                         onChange={(e) => handleChange("descricao", e.target.value)}
+                        sx={InputStyle}
+                    />
+                </Grid>
+
+                <Grid size={{ xs: 12 }} sx={{ display: "flex", alignItems: "center" }}>
+                    <ToggleButtonGroup
+                        exclusive
+                        value={dados.tipo}
+                        onChange={(_, valor) => {
+                            if (valor) handleChange("tipo", valor);
+                        }}
+                        aria-label="Tipo da solicitação"
+                        sx={{ display: "flex", width: "100%" }}
+                    >
+                        <ToggleButton value="bug" aria-label="Bug" sx={{ flex: 1, color: "#D32F2F", borderColor: "#BDBDBD", gap: 0.75, "&.Mui-selected": { color: "#D32F2F", backgroundColor: "#FFEBEE", borderColor: "#BDBDBD" } }}>
+                            <BugReportIcon fontSize="small" /> Bug
+                        </ToggleButton>
+                        <ToggleButton value="sugestao" aria-label="Sugestão" sx={{ flex: 1, color: "#8E24AA", borderColor: "#BDBDBD", gap: 0.75, "&.Mui-selected": { color: "#8E24AA", backgroundColor: "#F3E5F5", borderColor: "#BDBDBD" } }}>
+                            <FavoriteIcon fontSize="small" /> Sugestão
+                        </ToggleButton>
+                        <ToggleButton value="migracao" aria-label="Migração" sx={{ flex: 1, color: "#1976D2", borderColor: "#BDBDBD", gap: 0.75, "&.Mui-selected": { color: "#1976D2", backgroundColor: "#E3F2FD", borderColor: "#BDBDBD" } }}>
+                            <CompareArrowsIcon fontSize="small" /> Migração
+                        </ToggleButton>
+                    </ToggleButtonGroup>
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                    <TextField
+                        label="Ambiente"
+                        fullWidth
+                        multiline
+                        minRows={2}
+                        value={dados.ambiente}
+                        onChange={(e) => handleChange("ambiente", e.target.value)}
                         sx={InputStyle}
                     />
                 </Grid>

@@ -1,5 +1,7 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: "https://criterio-api.onrender.com"
+  baseURL: import.meta.env.DEV
+    ? "http://localhost:3000"
+    : "https://criterio-api.onrender.com"
 });
